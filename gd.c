@@ -7,19 +7,19 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define MAXN 8
+#define MAXN 12
 #define MAXD 16
 
 typedef double complex cplx;
 
-static void eval_c(int n, const int *off, const int *exps, const cplx *coef,
+static void eval_c(int n, int N, const int *off, const int *exps, const cplx *coef,
                    const cplx *c, const cplx *z, cplx *f, cplx *J) {
     cplx pw[MAXN][MAXD + 1];
     for (int j = 0; j < n; j++) {
         pw[j][0] = 1.0;
         for (int e = 1; e <= MAXD; e++) pw[j][e] = pw[j][e - 1] * z[j];
     }
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < N; i++) {
         f[i] = -c[i];
         for (int k = 0; k < n; k++) J[i * n + k] = 0;
         for (int m = off[i]; m < off[i + 1]; m++) {
@@ -37,14 +37,14 @@ static void eval_c(int n, const int *off, const int *exps, const cplx *coef,
     }
 }
 
-static void eval_r(int n, const int *off, const int *exps, const double *coef,
+static void eval_r(int n, int N, const int *off, const int *exps, const double *coef,
                    const double *c, const double *z, double *f, double *J) {
     double pw[MAXN][MAXD + 1];
     for (int j = 0; j < n; j++) {
         pw[j][0] = 1.0;
         for (int e = 1; e <= MAXD; e++) pw[j][e] = pw[j][e - 1] * z[j];
     }
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < N; i++) {
         f[i] = -c[i];
         for (int k = 0; k < n; k++) J[i * n + k] = 0;
         for (int m = off[i]; m < off[i + 1]; m++) {
@@ -64,15 +64,15 @@ static void eval_r(int n, const int *off, const int *exps, const double *coef,
 
 // status: 0 = root (||f|| < ftol), 1 = stationary non-root (||grad|| < gtol, ||f|| >= ftol),
 //         2 = diverged (||z|| > zmax), 3 = undecided (maxit reached)
-void gd_complex(int n, const int *off, const int *exps, const double *coef_ri,
+void gd_complex(int n, int N, const int *off, const int *exps, const double *coef_ri,
                 const double *c_ri, int nstarts, double *z_ri, int maxit,
                 double ftol, double gtol, double zmax,
                 int *status, int *iters, double *fnorm, double *gnorm) {
-    int nm = off[n];
+    int nm = off[N];
     cplx *coef = malloc(sizeof(cplx) * nm);
     for (int m = 0; m < nm; m++) coef[m] = coef_ri[2 * m] + I * coef_ri[2 * m + 1];
     cplx c[MAXN];
-    for (int i = 0; i < n; i++) c[i] = c_ri[2 * i] + I * c_ri[2 * i + 1];
+    for (int i = 0; i < N; i++) c[i] = c_ri[2 * i] + I * c_ri[2 * i + 1];
 
     for (int s = 0; s < nstarts; s++) {
         cplx z[MAXN], f[MAXN], J[MAXN * MAXN], g[MAXN], zt[MAXN], ft[MAXN], Jt[MAXN * MAXN];
@@ -80,15 +80,15 @@ void gd_complex(int n, const int *off, const int *exps, const double *coef_ri,
         double eta = 1e-2;
         int st = 3, it;
         double L = 0, gg = 0;
-        eval_c(n, off, exps, coef, c, z, f, J);
+        eval_c(n, N, off, exps, coef, c, z, f, J);
         for (it = 0; it < maxit; it++) {
             L = 0;
-            for (int i = 0; i < n; i++) L += creal(f[i] * conj(f[i]));
+            for (int i = 0; i < N; i++) L += creal(f[i] * conj(f[i]));
             L *= 0.5;
             gg = 0;
             for (int k = 0; k < n; k++) {
                 g[k] = 0;
-                for (int i = 0; i < n; i++) g[k] += conj(J[i * n + k]) * f[i];
+                for (int i = 0; i < N; i++) g[k] += conj(J[i * n + k]) * f[i];
                 gg += creal(g[k] * conj(g[k]));
             }
             if (sqrt(2 * L) < ftol) { st = 0; break; }
@@ -100,17 +100,17 @@ void gd_complex(int n, const int *off, const int *exps, const double *coef_ri,
             int ok = 0;
             for (int bt = 0; bt < 60; bt++) {
                 for (int j = 0; j < n; j++) zt[j] = z[j] - eta * g[j];
-                eval_c(n, off, exps, coef, c, zt, ft, Jt);
+                eval_c(n, N, off, exps, coef, c, zt, ft, Jt);
                 double Lt = 0;
-                for (int i = 0; i < n; i++) Lt += creal(ft[i] * conj(ft[i]));
+                for (int i = 0; i < N; i++) Lt += creal(ft[i] * conj(ft[i]));
                 Lt *= 0.5;
                 if (isfinite(Lt) && Lt <= L - 0.5 * eta * gg) { ok = 1; break; }
                 eta *= 0.5;
             }
             if (!ok) { st = 1; break; }  // cannot decrease: numerically stationary
             memcpy(z, zt, sizeof(cplx) * n);
-            memcpy(f, ft, sizeof(cplx) * n);
-            memcpy(J, Jt, sizeof(cplx) * n * n);
+            memcpy(f, ft, sizeof(cplx) * N);
+            memcpy(J, Jt, sizeof(cplx) * N * n);
         }
         for (int j = 0; j < n; j++) {
             z_ri[2 * (s * n + j)] = creal(z[j]);
@@ -121,7 +121,7 @@ void gd_complex(int n, const int *off, const int *exps, const double *coef_ri,
     free(coef);
 }
 
-void gd_real(int n, const int *off, const int *exps, const double *coef,
+void gd_real(int n, int N, const int *off, const int *exps, const double *coef,
              const double *c, int nstarts, double *z_all, int maxit,
              double ftol, double gtol, double zmax,
              int *status, int *iters, double *fnorm, double *gnorm) {
@@ -131,15 +131,15 @@ void gd_real(int n, const int *off, const int *exps, const double *coef,
         double eta = 1e-2;
         int st = 3, it;
         double L = 0, gg = 0;
-        eval_r(n, off, exps, coef, c, z, f, J);
+        eval_r(n, N, off, exps, coef, c, z, f, J);
         for (it = 0; it < maxit; it++) {
             L = 0;
-            for (int i = 0; i < n; i++) L += f[i] * f[i];
+            for (int i = 0; i < N; i++) L += f[i] * f[i];
             L *= 0.5;
             gg = 0;
             for (int k = 0; k < n; k++) {
                 g[k] = 0;
-                for (int i = 0; i < n; i++) g[k] += J[i * n + k] * f[i];
+                for (int i = 0; i < N; i++) g[k] += J[i * n + k] * f[i];
                 gg += g[k] * g[k];
             }
             if (sqrt(2 * L) < ftol) { st = 0; break; }
@@ -151,17 +151,17 @@ void gd_real(int n, const int *off, const int *exps, const double *coef,
             int ok = 0;
             for (int bt = 0; bt < 60; bt++) {
                 for (int j = 0; j < n; j++) zt[j] = z[j] - eta * g[j];
-                eval_r(n, off, exps, coef, c, zt, ft, Jt);
+                eval_r(n, N, off, exps, coef, c, zt, ft, Jt);
                 double Lt = 0;
-                for (int i = 0; i < n; i++) Lt += ft[i] * ft[i];
+                for (int i = 0; i < N; i++) Lt += ft[i] * ft[i];
                 Lt *= 0.5;
                 if (isfinite(Lt) && Lt <= L - 0.5 * eta * gg) { ok = 1; break; }
                 eta *= 0.5;
             }
             if (!ok) { st = 1; break; }
             memcpy(z, zt, sizeof(double) * n);
-            memcpy(f, ft, sizeof(double) * n);
-            memcpy(J, Jt, sizeof(double) * n * n);
+            memcpy(f, ft, sizeof(double) * N);
+            memcpy(J, Jt, sizeof(double) * N * n);
         }
         memcpy(z_all + s * n, z, sizeof(double) * n);
         status[s] = st; iters[s] = it; fnorm[s] = sqrt(2 * L); gnorm[s] = sqrt(gg);

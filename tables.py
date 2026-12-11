@@ -24,12 +24,12 @@ open(os.path.join(P, "table_gd.tex"), "w").write(r"""\begin{table}[ht]
 \toprule
  & \multicolumn{3}{c}{complex ($10\,000$ starts)} & \multicolumn{4}{c}{real ($10\,000$ starts)}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-8}
-degrees & root & spur.\ min & other & root & spur.\ min & other & systems w/ spur.\ min\\
+degrees & solved & bad min & other & solved & bad min & other & systems with bad min\\
 \midrule
 """ + "\n".join(rows) + r"""
 \bottomrule
 \end{tabular}
-\caption{Outcome of gradient descent from random starts (``root'' includes slow roots).}
+\caption{How gradient descent runs from random starts end.}
 \label{tab:gd}
 \end{table}
 """)
@@ -46,7 +46,7 @@ open(os.path.join(P, "table_census.tex"), "w").write(r"""\begin{center}\small
 \toprule
  & \multicolumn{3}{c}{complex} & \multicolumn{3}{c}{real}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
-degrees & false eq. & strict saddle & local min & false eq. & strict saddle & local min\\
+degrees & bad crit.\ pts & strict saddle & local min & bad crit.\ pts & strict saddle & local min\\
 \midrule
 """ + "\n".join(rows) + r"""
 \bottomrule

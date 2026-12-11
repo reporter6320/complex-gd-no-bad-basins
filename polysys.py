@@ -18,7 +18,7 @@ _P = np.ctypeslib.ndpointer
 for name, dt in (("gd_complex", np.float64), ("gd_real", np.float64)):
     fn = getattr(_lib, name)
     fn.restype = None
-    fn.argtypes = [ctypes.c_int, _P(np.int32), _P(np.int32), _P(dt), _P(dt), ctypes.c_int,
+    fn.argtypes = [ctypes.c_int, ctypes.c_int, _P(np.int32), _P(np.int32), _P(dt), _P(dt), ctypes.c_int,
                    _P(dt), ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double,
                    _P(np.int32), _P(np.int32), _P(np.float64), _P(np.float64)]
 
@@ -33,7 +33,7 @@ class PolySystem:
     """F_i(z) = sum_m coef[m] z^exps[m], components given as lists of (exp, coef)."""
 
     def __init__(self, comps, field="C"):
-        self.n = len(comps)
+        self.N = len(comps)          # number of equations
         self.field = field
         self.comps = comps
         exps, coefs, off = [], [], [0]
@@ -42,16 +42,17 @@ class PolySystem:
                 exps.append(e)
                 coefs.append(a)
             off.append(len(exps))
+        self.n = len(comps[0][0][0])  # number of variables
         self.exps = np.array(exps, dtype=np.int32).reshape(-1, self.n)
         self.coef = np.array(coefs, dtype=complex if field == "C" else float)
         self.off = np.array(off, dtype=np.int32)
 
     @staticmethod
-    def random(degrees, field="C", rng=None, kostlan=True):
+    def random(degrees, field="C", rng=None, kostlan=True, nvars=None):
         """Kostlan-random dense system: coefficient of z^e in a degree-d component has
         variance multinomial(d; e, d-|e|)."""
         rng = rng or np.random.default_rng()
-        n = len(degrees)
+        n = nvars or len(degrees)
         comps = []
         for d in degrees:
             comp = []
@@ -68,12 +69,12 @@ class PolySystem:
 
     # ---- evaluation (numpy, single point) ----
     def eval(self, z, second=False):
-        n = self.n
+        n, N = self.n, self.N
         z = np.asarray(z, dtype=complex if self.field == "C" else float)
-        f = np.zeros(n, dtype=z.dtype)
-        J = np.zeros((n, n), dtype=z.dtype)
-        T = np.zeros((n, n, n), dtype=z.dtype) if second else None
-        for i in range(n):
+        f = np.zeros(N, dtype=z.dtype)
+        J = np.zeros((N, n), dtype=z.dtype)
+        T = np.zeros((N, n, n), dtype=z.dtype) if second else None
+        for i in range(N):
             for m in range(self.off[i], self.off[i + 1]):
                 e = self.exps[m]
                 a = self.coef[m]
@@ -101,12 +102,12 @@ class PolySystem:
             z = np.ascontiguousarray(starts.astype(complex)).view(np.float64).ravel().copy()
             coef = np.ascontiguousarray(self.coef).view(np.float64).ravel().copy()
             cc = np.ascontiguousarray(np.asarray(c, complex)).view(np.float64).ravel().copy()
-            _lib.gd_complex(self.n, self.off, self.exps.ravel().copy(), coef, cc, ns, z, maxit,
+            _lib.gd_complex(self.n, self.N, self.off, self.exps.ravel().copy(), coef, cc, ns, z, maxit,
                             ftol, gtol, zmax, st, its, fn, gn)
             zf = z.view(complex).reshape(ns, self.n)
         else:
             z = np.ascontiguousarray(starts.astype(float)).ravel().copy()
-            _lib.gd_real(self.n, self.off, self.exps.ravel().copy(), self.coef.copy(),
+            _lib.gd_real(self.n, self.N, self.off, self.exps.ravel().copy(), self.coef.copy(),
                          np.asarray(c, float).copy(), ns, z, maxit, ftol, gtol, zmax, st, its, fn, gn)
             zf = z.reshape(ns, self.n)
         return dict(z=zf, status=st, iters=its, fnorm=fn, gnorm=gn)
@@ -137,10 +138,7 @@ class PolySystem:
                 if np.linalg.norm(g) < tol:
                     found.append(z.copy())
                     break
-                try:
-                    d = np.linalg.solve(H, -g)
-                except np.linalg.LinAlgError:
-                    break
+                d = np.linalg.lstsq(H, -g, rcond=1e-12)[0]
                 if self.field == "C":
                     d = d[:n] + 1j * d[n:]
                 z = z + d
@@ -149,7 +147,7 @@ class PolySystem:
         # deduplicate
         uniq = []
         for z in found:
-            if all(np.linalg.norm(z - u) > 1e-6 * (1 + np.linalg.norm(u)) for u in uniq):
+            if self.n > self.N or all(np.linalg.norm(z - u) > 1e-6 * (1 + np.linalg.norm(u)) for u in uniq):
                 uniq.append(z)
         return uniq
 

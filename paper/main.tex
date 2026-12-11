@@ -3,6 +3,8 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{graphicx,booktabs,enumitem}
 \usepackage[hidelinks]{hyperref}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{microtype}
 
 \newtheorem{theorem}{Theorem}
@@ -24,7 +26,7 @@
 \DeclareMathOperator{\rk}{rank}
 \DeclareMathOperator{\crk}{corank}
 
-\title{Gradient descent on generic square polynomial systems\\ over $\C$ has no bad basins}
+\title{Gradient descent solves almost every polynomial system\\ over the complex numbers}
 \author{Saumya Roy}
 \date{Working draft, \today}
 
@@ -32,311 +34,498 @@
 \maketitle
 
 \begin{abstract}
-Let $F\colon\C^n\to\C^n$ be a polynomial map and $c\in\C^n$. We study plain gradient descent
-on the real-valued loss $L_c(z)=\tfrac12\|F(z)-c\|^2$. We show that at every non-root
-critical point the Hessian, restricted to the kernel of the Jacobian, is the real part of a
-complex quadratic form, so it has eigenvalues of both signs unless that form vanishes. Combining
-this with a dimension count over the Thom--Boardman strata of a generic polynomial map, we prove:
-\emph{if $\deg F_i\ge2$ and $F$ is generic, then for every $c$ outside a closed null set, every
-non-root critical point of $L_c$ is a strict saddle, and gradient flow (or gradient descent with a
-small fixed step) converges to a solution of $F(z)=c$ from Lebesgue-almost every starting point.}
-For real polynomial systems the analogous statement is false; in our experiments 7--26\% of random
-starts end at spurious local minima, against none in the complex case. We show that the genericity
-assumption cannot be dropped from the strict-saddle statement, prove the ``almost every start'' conclusion without
-genericity for $n=1$, and conjecture it for all finite polynomial maps.
+We solve a system of polynomial equations $F(z)=c$ by gradient descent on the loss
+$L_c(z)=\tfrac12\|F(z)-c\|^2$. Over the real numbers this often fails: gradient descent can stop at a
+local minimum that is not a solution. We show that over the complex numbers this almost never happens.
+The key fact is simple. At a critical point that is not a solution, the curvature of the loss in the
+directions where the Jacobian is singular is the real part of a complex quadratic form. Turning the
+direction by a complex phase flips the sign of that curvature, so the point is a saddle with a
+downhill direction, not a minimum. Using this, we prove that for almost every polynomial system with all
+degrees at least 2 and almost every right-hand side, gradient descent reaches a solution from almost every
+starting point. The same holds for systems with more unknowns than equations, up to an explicit condition
+on trajectories that run off to infinity. We apply this to complex-valued neural networks: a bad local
+minimum of the training loss can only sit at parameters where many different weights give the same
+outputs, and we rule out one such case (dead units). In experiments, real systems and real networks stop
+at bad local minima in up to a quarter of runs, while their complex versions almost never do.
 \end{abstract}
 
-\section{Setting}
+\section{Setting and words used}
 
-Identify $\C^n\cong\R^{2n}$. For a holomorphic map $F\colon\C^n\to\C^n$ with Jacobian $J(z)$ and
-complex Hessian tensor $D^2F(z)$, put $f(z)=F(z)-c$ and
+We identify $\C^n$ with $\R^{2n}$. Let $F\colon\C^n\to\C^n$ be holomorphic (for example, polynomial),
+let $J(z)$ be its Jacobian matrix and $D^2F(z)$ its second derivative. For a target $c\in\C^n$ put
 \[
-  L_c(z)=\tfrac12\|f(z)\|^2 .
+  f(z)=F(z)-c,\qquad L_c(z)=\tfrac12\|f(z)\|^2 .
 \]
-With the Wirtinger convention, the real gradient of $L_c$, written as a complex vector, is
-$\nabla L_c(z)=J(z)^{H}f(z)$, so gradient descent reads
+The gradient of $L_c$, written as a complex vector, is $\nabla L_c=J^Hf$, where $J^H$ is the conjugate
+transpose. Gradient descent with step $\eta$ is
 \[
   z_{k+1}=z_k-\eta\,J(z_k)^{H}\bigl(F(z_k)-c\bigr),
 \]
-and gradient flow is $\dot z=-J^Hf$. A \emph{root} is a point with $f(z)=0$ (a global minimum,
-$L_c=0$). A \emph{false equilibrium} is a critical point with $f(z)\neq0$. A critical point is a
-\emph{strict saddle} if the real Hessian $\nabla^2L_c$ has a negative eigenvalue.
+and gradient flow is its continuous-time version $\dot z=-J^Hf$.
 
-Since $J^Hf=0$ and $f\neq0$ at a false equilibrium, $J$ is singular there: false equilibria lie on
-the critical locus $\Sigma(F)=\{\det J=0\}$.
+We use the following words throughout.
+\begin{itemize}[nosep]
+  \item A \emph{solution} is a point with $F(z)=c$. There $L_c=0$, its smallest possible value.
+  \item A \emph{critical point} is a point where the gradient is zero.
+  \item A \emph{bad critical point} is a critical point that is not a solution.
+  \item A \emph{bad local minimum} is a local minimum that is not a solution.
+  \item A critical point is a \emph{strict saddle} if the Hessian (the matrix of second derivatives of
+        $L_c$ in real coordinates) has at least one negative eigenvalue, that is, at least one downhill
+        direction of curvature. Gradient descent started at random almost never ends at a strict
+        saddle~\cite{lee2019}.
+  \item A set has \emph{measure zero} if it has zero volume. ``Almost every'' means ``outside a set of
+        measure zero''.
+\end{itemize}
 
-\section{The Hessian lemma}
+At a bad critical point, $J^Hf=0$ with $f\ne0$, so $J$ is singular. Bad critical points can only occur
+where $\det J=0$.
 
-\begin{lemma}[Hessian at a false equilibrium]\label{lem:hessian}
-For every $z$ and every direction $v\in\C^n$ (viewed in $\R^{2n}$),
+\section{The key lemma}
+
+\begin{lemma}[Curvature at a bad critical point]\label{lem:hessian}
+For every point $z$ and every direction $v\in\C^n$,
 \[
   \nabla^2 L_c(z)[v,v]=\|J(z)v\|^2+\re\bigl\langle f(z),\,D^2F(z)[v,v]\bigr\rangle ,
   \qquad \langle a,b\rangle=a^Hb .
 \]
-Let $z^*$ be a false equilibrium and $N=\ker J(z^*)\neq0$. On $N$ the Hessian equals $\re q$, where
-$q(v)=f(z^*)^H D^2F(z^*)[v,v]$ is a complex quadratic form. Hence:
+Let $z^*$ be a bad critical point and let $K=\ker J(z^*)$, which is not zero. For $v\in K$ the curvature
+is $\re q(v)$, where $q(v)=f(z^*)^H D^2F(z^*)[v,v]$ is a complex quadratic form. Therefore:
 \begin{enumerate}[label=(\roman*)]
-  \item if $q|_N\not\equiv0$, then $z^*$ is a strict saddle;
-  \item more precisely, for every unit $w\in N$, the Hessian restricted to the real plane
-        $\operatorname{span}_\R\{w,iw\}$ has eigenvalues $\pm|q(w)|$.
+  \item if $q$ is not identically zero on $K$, then $z^*$ is a strict saddle;
+  \item for every unit vector $w\in K$, the curvature on the real plane spanned by $w$ and $iw$ has
+        eigenvalues $+|q(w)|$ and $-|q(w)|$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-Expand $f(z+tv)=f+tJv+\tfrac{t^2}{2}D^2F[v,v]+O(t^3)$ and
-$\|a+tb+\tfrac{t^2}{2}d\|^2=\|a\|^2+2t\re\langle a,b\rangle+t^2(\|b\|^2+\re\langle a,d\rangle)+O(t^3)$.
-For $v\in N$ the first term vanishes. Since $q$ is complex-quadratic,
-$q(e^{i\theta}w)=e^{2i\theta}q(w)$, so $\re q(e^{i\theta}w)=|q(w)|\cos(2\theta+\arg q(w))$ ranges
-over $[-|q(w)|,|q(w)|]$ on the circle $\{e^{i\theta}w\}$. A quadratic form on $\R^2$ whose values on
-the unit circle are $|q|\cos(2\theta+\phi)$ has eigenvalues $\pm|q|$.
+Expand $f(z+tv)=f+tJv+\tfrac{t^2}{2}D^2F[v,v]+O(t^3)$ and take the squared norm: the $t^2$ term is
+$\|Jv\|^2+\re\langle f,D^2F[v,v]\rangle$. For $v\in K$ the first part is zero. Because $q$ is a complex
+quadratic form, $q(e^{i\phi}w)=e^{2i\phi}q(w)$. As $\phi$ goes around the circle,
+$\re q(e^{i\phi}w)=|q(w)|\cos(2\phi+\arg q(w))$ takes every value between $-|q(w)|$ and $+|q(w)|$.
+A quadratic form on the plane with these values on the unit circle has eigenvalues $\pm|q(w)|$.
 \end{proof}
 
 \begin{remark}
-In the real case $q$ is a real quadratic form on a real kernel, and nothing prevents it from being
-positive definite; that is exactly how spurious local minima arise for real systems
-(Section~\ref{sec:numerics}). Holomorphy is used only through the rotation $w\mapsto e^{i\theta}w$.
+For a real system, $q$ is a real quadratic form on a real space, and it can be positive in every
+direction. That is how bad local minima appear for real systems (Section~\ref{sec:numerics}). The complex
+case is different only because we can multiply a direction by $e^{i\phi}$.
 \end{remark}
 
-\section{No spurious local minima (known)}
+\section{No bad local minima (a known fact)}
 
-The following is a direct consequence of the open mapping theorem for finite holomorphic maps and
-should be regarded as folklore. It is the vector-valued form of the minimum modulus principle.
+The next statement follows from a classical theorem of complex analysis, and we do not claim it as new.
+It is the many-variable version of the fact that $|p(z)|$ has no local minimum where $p(z)\ne0$.
 
 \begin{proposition}\label{prop:nomin}
-If $F\colon\C^n\to\C^n$ is holomorphic with discrete fibres, then for every $c$, every local minimum
-of $L_c$ is a root.
+Suppose every solution set $F^{-1}(w)$ is a set of isolated points. Then, for every $c$, every local
+minimum of $L_c$ is a solution.
 \end{proposition}
 
 \begin{proof}
-A holomorphic map between $n$-dimensional complex manifolds with discrete fibres is open
-(Remmert's open mapping theorem; see e.g.\ Grauert--Remmert, \emph{Coherent Analytic Sheaves}).
-If $F(z_0)\neq c$, the image of any neighbourhood of $z_0$ contains a neighbourhood of $F(z_0)$,
-hence points strictly closer to $c$.
+Under this assumption $F$ is an open map: it sends small balls around $z_0$ onto sets that contain a small
+ball around $F(z_0)$ (Remmert's open mapping theorem; see Grauert and Remmert, \emph{Coherent Analytic
+Sheaves}). If $F(z_0)\ne c$, that ball contains points closer to $c$, so $z_0$ is not a local minimum.
 \end{proof}
 
-Proposition~\ref{prop:nomin} says nothing about whether false equilibria are \emph{strict}
-saddles, and strictness is what the ``almost every initialisation'' theorems for gradient descent
-require~\cite{lee2019}. Degenerate saddles do occur (Example~\ref{ex:cube}). The point of this note is
-to show that, for generic systems and generic right-hand sides, they do not.
+This does not say that bad critical points are \emph{strict} saddles. Strictness is what the
+random-start theorems for gradient descent need~\cite{lee2019}, and saddles without a downhill direction
+of curvature do occur (Example~\ref{ex:cube}). The main result shows that for almost every system and
+almost every target they do not.
 
 \section{Main theorem}
 
-Let $\Pol(d_1,\dots,d_n)$ be the space of polynomial maps $F=(F_1,\dots,F_n)$ with
-$\deg F_i\le d_i$, identified with its coefficient space.
+Let $\Pol(d_1,\dots,d_n)$ be the set of polynomial maps $F=(F_1,\dots,F_n)$ with $\deg F_i\le d_i$. We
+think of it as the space of all coefficient vectors. ``Almost every $F$'' below means: outside the zero
+set of some nonzero polynomial in the coefficients. This is a measure-zero set.
 
 \begin{theorem}\label{thm:main}
-Let $d_1,\dots,d_n\ge2$. There is a nonempty Zariski-open subset $U\subset\Pol(d_1,\dots,d_n)$ with the
-following property. For every $F\in U$ there is a closed set $\mathcal N_F\subset\C^n$ of Lebesgue
-measure zero (contained in a semialgebraic set of real dimension $\le 2n-2$) such that for every
-$c\notin\mathcal N_F$:
+Let all degrees satisfy $d_i\ge2$. For almost every $F\in\Pol(d_1,\dots,d_n)$ there is a closed set
+$\mathcal N_F\subset\C^n$ of measure zero such that for every target $c\notin\mathcal N_F$:
 \begin{enumerate}[label=(\alph*)]
-  \item every critical point of $L_c$ is either a root or a strict saddle; at a false equilibrium
-        the Hessian has an eigenvalue $\le-|q(w)|<0$ with $q,w$ as in Lemma~\ref{lem:hessian};
-  \item for Lebesgue-almost every $z_0\in\C^n$, the gradient flow $\dot z=-J^Hf$ from $z_0$
-        converges to a root of $F(z)=c$;
-  \item for every $a>0$ there is $\eta_a>0$ such that for every fixed step $\eta\in(0,\eta_a)$,
-        gradient descent from Lebesgue-almost every $z_0\in\{L_c<a\}$ converges to a root.
+  \item every critical point of $L_c$ is a solution or a strict saddle. At a bad critical point the
+        Hessian has an eigenvalue at most $-|q(w)|<0$, with $q,w$ as in Lemma~\ref{lem:hessian};
+  \item from almost every starting point, gradient flow converges to a solution of $F(z)=c$;
+  \item for every level $a>0$ there is a step size $\eta_a>0$ such that, for every fixed step
+        $\eta\in(0,\eta_a)$, gradient descent converges to a solution from almost every starting point with
+        $L_c<a$.
 \end{enumerate}
 \end{theorem}
 
-The set $U$ is the intersection of two conditions:
+``Almost every $F$'' means that $F$ satisfies two conditions:
 \begin{enumerate}[label=(U\arabic*)]
-  \item the top-degree homogeneous parts $F_1^{(d_1)},\dots,F_n^{(d_n)}$ have no common zero in
-        $\C^n\setminus\{0\}$ (their resultant is nonzero);
-  \item the 2-jet extension $j^2F$ is transverse to the Thom--Boardman strata $\Sigma^1$,
-        $\Sigma^{1,1}$ and $\Sigma^{k}$ $(k\ge2)$ of $J^2(\C^n,\C^n)$.
+  \item the top-degree parts $F_1^{(d_1)},\dots,F_n^{(d_n)}$ have no common zero other than $0$;
+  \item the singular set of $F$ is as simple as possible: where $J$ is singular, $F$ generically folds
+        the space over itself (a \emph{fold}), points where it does something more complicated (a
+        \emph{cusp}) form a set of complex codimension 2, and points where $J$ loses rank $k$ form a set of
+        codimension $k^2$.
 \end{enumerate}
-(U1) is Zariski-open and nonempty. For (U2), Farnik, Jelonek and Ruas~\cite{fjr} prove that a generic
-member of $\Pol(d_1,\dots,d_n)$ is transverse to the Thom--Boardman strata in $J^q$ provided
-$d_i\ge q$; we use $q=2$, which is where the hypothesis $d_i\ge2$ enters.
+Condition (U1) fails only when the resultant of the top-degree parts is zero. For (U2), Farnik, Jelonek
+and Ruas~\cite{fjr} prove that almost every polynomial map has this property (technically, its 2-jet is
+transverse to the Thom--Boardman strata) as long as all degrees are at least 2. This is where the
+assumption $d_i\ge2$ is used.
 
-\subsection{Step 1: properness}
+\subsection{Step 1: trajectories stay bounded}
 
 \begin{lemma}\label{lem:proper}
-Under (U1), $F$ is proper and surjective, every sublevel set $\{L_c\le a\}$ is compact, and $F$ has
-finite fibres.
+Under (U1), $\|F(z)\|\to\infty$ as $\|z\|\to\infty$. Hence every set $\{L_c\le a\}$ is bounded and
+closed, every solution set is finite, and $F(z)=c$ has a solution for every $c$.
 \end{lemma}
 
 \begin{proof}
-If $\|z_k\|\to\infty$ with $F(z_k)$ bounded, pass to a subsequence with $z_k/\|z_k\|\to u$,
-$\|u\|=1$. Then $F_i(z_k)/\|z_k\|^{d_i}\to F_i^{(d_i)}(u)$ must vanish for all $i$, contradicting (U1).
-So $F$ is proper, hence has compact (and, being algebraic, finite) fibres, and sublevel sets of $L_c$
-are compact. $F(\C^n)$ is closed by properness and open by Proposition~\ref{prop:nomin}'s open mapping
-argument, so $F$ is onto.
+Suppose $\|z_k\|\to\infty$ while $F(z_k)$ stays bounded. Passing to a subsequence,
+$z_k/\|z_k\|\to u$ with $\|u\|=1$. Dividing $F_i(z_k)$ by $\|z_k\|^{d_i}$ gives $F_i^{(d_i)}(u)=0$ for
+all $i$, which contradicts (U1). So the sets $\{L_c\le a\}$ are bounded, and solution sets are bounded
+algebraic sets, hence finite. The image $F(\C^n)$ is closed (because $F$ grows at infinity) and open
+(by the argument of Proposition~\ref{prop:nomin}), so it is all of $\C^n$.
 \end{proof}
 
-\subsection{Step 2: the bad right-hand sides}
+\subsection{Step 2: which targets are bad}
 
-Write $g=\overline{f}$. Then $J^Hf=0\iff J^{T}g=0$, which is \emph{holomorphic} in $(z,g)$. A false
-equilibrium for the value $c$ is therefore a pair
+Write $g=\overline{f}$. Then $J^Hf=0$ is the same as $J^Tg=0$, and this equation is holomorphic in
+$(z,g)$. So a bad critical point for the target $c$ is a pair
 \[
-  (z,g)\in E=\{(z,g)\in\C^n\times(\C^n\setminus0): J(z)^Tg=0\},\qquad c=\Phi(z,g):=F(z)-\overline g .
+  (z,g)\quad\text{with}\quad J(z)^Tg=0,\ g\ne0,\qquad c=F(z)-\overline g .
 \]
-Stratify $E$ by the corank $k$ of $J(z)$: over $z\in\Sigma^k(F)$ the admissible $g$ form the
-$k$-dimensional left kernel minus $0$, so $\dim_\C E_k=\dim\Sigma^k(F)+k$.
+We count the dimension of the set of such pairs where Lemma~\ref{lem:hessian} does \emph{not} apply.
 
-\emph{Corank one.} Let $\ker J(z)=\C w$ and $u^TJ(z)=0$. Then $g=\lambda u$ with $\lambda\ne0$, and
+\emph{Rank drops by one.} Suppose $\ker J(z)$ is spanned by $w$ and $u^TJ(z)=0$. Then $g=\lambda u$ with
+$\lambda\ne0$ and
 \[
   q(w)=f^HD^2F[w,w]=g^TD^2F[w,w]=\lambda\,u^TD^2F(z)[w,w].
 \]
-The quantity $u^TD^2F[w,w]$ is the intrinsic second derivative of $F$ along its kernel; it is nonzero
-exactly at fold points $\Sigma^{1,0}$ and vanishes on $\Sigma^{1,1}$ (cusps and worse). So at a
-corank-one false equilibrium, $q(w)\neq0$ unless $z\in\Sigma^{1,1}(F)$.
+The number $u^TD^2F(z)[w,w]$ is the second derivative of $F$ along its kernel. It is nonzero at fold points
+and zero at cusp points. So at a fold point, $q(w)\ne0$ and the bad critical point is a strict saddle.
 
-\emph{Dimension count.} Under (U2), $\operatorname{codim}\Sigma^{1,1}(F)=2$ and
-$\operatorname{codim}\Sigma^k(F)=k^2$. Let
-\[
-  B=\{(z,g)\in E:\ z\in\Sigma^{1,1}(F)\}\ \cup\ \{(z,g)\in E:\ \crk J(z)\ge2\}.
-\]
-Then
-\[
-  \dim_\C B\le\max\Bigl((n-2)+1,\ \max_{k\ge2}(n-k^2+k)\Bigr)=n-1 .
-\]
-$B$ is a constructible set (in the real-algebraic sense after separating real and imaginary
-parts) of real dimension $\le2n-2$, and $\Phi$ is a real polynomial map. Therefore $\Phi(B)$ is
-semialgebraic of dimension $\le2n-2$; its closure $\mathcal N_F$ has the same dimension, so it is
-closed, nowhere dense and Lebesgue-null.
+\emph{Counting.} The pairs that might fail are of two kinds. In the first, $z$ is a cusp point (a set of
+dimension $n-2$) and $g$ lies on a line, which gives dimension at most $n-1$. In the second, $J$ loses rank
+$k\ge2$: then $z$ lies in a set of dimension $n-k^2$ and $g$ in a $k$-dimensional space, which gives
+dimension at most $n-k^2+k\le n-2$. So the failing pairs form a set of complex dimension at most $n-1$, or
+real dimension at most $2n-2$. The map $(z,g)\mapsto F(z)-\overline g$ is a real polynomial map, so the
+targets $c$ it produces from this set lie in a closed set $\mathcal N_F$ of real dimension at most $2n-2$.
+Such a set has measure zero in $\C^n=\R^{2n}$.
 
-For $c\notin\mathcal N_F$, every false equilibrium is a corank-one fold point with $q(w)\ne0$, and
-Lemma~\ref{lem:hessian} gives (a).
+For $c\notin\mathcal N_F$ every bad critical point is a fold point, and Lemma~\ref{lem:hessian} gives (a).
 
-\subsection{Step 3: dynamics}
+\subsection{Step 3: where gradient descent ends}
 
-$L_c$ is a real polynomial on $\R^{2n}$, hence real-analytic, and by Lemma~\ref{lem:proper} every
-gradient-flow trajectory stays in a compact sublevel set. By the Łojasiewicz gradient inequality, each
-bounded trajectory has finite length and converges to a single critical point. The time-one map
-$\varphi_1$ of the flow is a diffeomorphism onto its image, and at a strict saddle $z^*$ its
-derivative $e^{-\nabla^2L_c(z^*)}$ has an eigenvalue $>1$. The center-stable-manifold argument of Lee,
-Panageas, Piliouras, Simchowitz, Jordan and Recht~\cite{lee2019} (which handles non-isolated
-critical points through a Lindelöf covering, as in Panageas--Piliouras~\cite{pp2017}) shows that the
-set of initial points converging to a strict saddle is null. By (a), all remaining initial points
-converge to roots, which is (b).
+$L_c$ is a real polynomial. By Lemma~\ref{lem:proper} every trajectory of the flow stays in the bounded
+set $\{L_c\le L_c(z_0)\}$. By the Łojasiewicz inequality (a standard tool for analytic functions), a bounded
+gradient trajectory converges to a single critical point. At a strict saddle, the flow pushes points away
+along the downhill direction. The argument of Lee, Panageas, Piliouras, Simchowitz, Jordan and
+Recht~\cite{lee2019}, which also handles saddles that are not isolated~\cite{pp2017}, shows that the set
+of starting points that end at a strict saddle has measure zero. By (a), every other starting point ends at
+a solution. This proves (b).
 
-For (c), fix $a$; on the compact set $K_a=\{L_c\le a\}$ the gradient is $M_a$-Lipschitz. For
-$\eta<\eta_a:=1/M_a$ the descent lemma keeps iterates in $K_a$ and
-$Dg=I-\eta\nabla^2L_c$ is invertible on $K_a$, where $g(z)=z-\eta\nabla L_c(z)$. Iterates converge
-to a single critical point by the discrete Łojasiewicz argument of Absil, Mahony and
-Andrews~\cite{ama2005}, and the argument of~\cite{lee2019} applied on the forward-invariant open set
-$\{L_c<a\}$ shows that convergence to strict saddles happens only from a null set. \qed
+For (c), fix $a$. On the bounded set $\{L_c\le a\}$ the gradient changes at most $M_a$ times as fast as the
+point, for some constant $M_a$. For $\eta<1/M_a$, each step lowers the loss, so the iterates stay in that
+set, and the step map $z\mapsto z-\eta\nabla L_c(z)$ has an invertible derivative. The iterates converge to
+a single critical point by the discrete Łojasiewicz argument of Absil, Mahony and Andrews~\cite{ama2005},
+and the argument of~\cite{lee2019} again shows that only a measure-zero set of starts ends at a strict
+saddle. \qed
 
-\begin{remark}[What is new]
-Each ingredient (Proposition~\ref{prop:nomin}, strict-saddle avoidance, Łojasiewicz, transversality
-of generic polynomial maps) is standard. We have not found Lemma~\ref{lem:hessian} or
-Theorem~\ref{thm:main} stated in the literature; the closest results are Andoni--Panigrahy--Valiant--Zhang~\cite{apvz},
-who observe that complex weights remove ``robust'' local minima when learning polynomials, and Liu~\cite{liu},
-who proves no spurious local minima for shallow complex networks with quadratic activation and conjectures
-the same for other analytic activations. \emph{An expert in singularity theory or complex optimisation
-should be consulted before claiming priority.}
+\begin{remark}[What is new here]
+Each tool used above (Proposition~\ref{prop:nomin}, saddle avoidance, the Łojasiewicz inequality, the
+properties of almost every polynomial map) is standard. We have not found Lemma~\ref{lem:hessian} or
+Theorem~\ref{thm:main} in the literature. The closest results are by Andoni, Panigrahy, Valiant and
+Zhang~\cite{apvz}, who observe that complex weights help gradient descent escape local minima when
+learning polynomials, and by Liu~\cite{liu}, who proves that shallow complex networks with quadratic
+activation have no bad local minima and conjectures the same for other analytic activations.
+\emph{An expert in singularity theory or optimisation should check this before anyone claims priority.}
 \end{remark}
 
-\section{Sharpness and the non-generic case}
+\section{What happens without the assumptions}
 
-\begin{example}[Genericity is needed for strictness]\label{ex:cube}
-Let $F(z)=(z_1,z_2^3)$ (not in $U$: $d_1=1$ and the second component is not generic). For every
-$c$ with $c_2\neq0$, the point $z^*=(c_1,0)$ is a false equilibrium, and the Hessian there has
-eigenvalues $(0,0,1,1)$: it is a degenerate (monkey) saddle, so the strict-saddle hypothesis fails
-for a set of $c$ of full measure. Nevertheless, near $z^*$,
-$L_c=\tfrac12|z_1-c_1|^2+\tfrac12|c_2|^2-\re(\bar c_2z_2^3)+O(|z_2|^6)$, and the set of starts
-flowing into $z^*$ is $\C\times\{\text{three rays}\}$, of real dimension $3<4$. In simulation,
-all 20\,000 random starts converged to a root, and so did all 5\,000 starts placed within about
-$10^{-3}$ of $z^*$ (median 309 iterations, maximum 43\,297: the degenerate saddle slows descent but does not trap it).
+\begin{example}[The assumption is needed for strict saddles]\label{ex:cube}
+Let $F(z)=(z_1,z_2^3)$. This $F$ is not covered by the theorem: $d_1=1$, and the second equation is very
+special. For every $c$ with $c_2\neq0$, the point $z^*=(c_1,0)$ is a bad critical point, and the Hessian
+there has eigenvalues $(0,0,1,1)$. So it is a saddle with no downhill curvature, and this happens for almost
+every $c$. Still, near $z^*$,
+$L_c=\tfrac12|z_1-c_1|^2+\tfrac12|c_2|^2-\re(\bar c_2z_2^3)+O(|z_2|^6)$. The starting points that flow
+into $z^*$ are those with $z_2$ on three rays, which is a set of measure zero. In our runs, all 20\,000
+random starts reached a solution. So did all 5\,000 starts placed within about $10^{-3}$ of $z^*$, with a
+median of 309 steps and a maximum of 43\,297. The flat saddle slows gradient descent down but does not
+stop it.
 \end{example}
 
-\begin{proposition}[$n=1$: no genericity needed]\label{prop:n1}
-Let $p$ be a nonconstant polynomial in one variable and $c\in\C$ arbitrary. The set of starting points
-whose gradient flow for $\tfrac12|p(z)-c|^2$ converges to a false equilibrium has measure zero.
+\begin{proposition}[One variable: no assumption needed]\label{prop:n1}
+Let $p$ be a nonconstant polynomial in one variable and let $c\in\C$ be any target. The starting points
+from which gradient flow for $\tfrac12|p(z)-c|^2$ ends at a bad critical point form a set of measure
+zero.
 \end{proposition}
 
 \begin{proof}
 Along the flow, $\dot z=-\overline{p'(z)}\,(p(z)-c)$, so
-$\frac{d}{dt}(p-c)=p'\dot z=-|p'|^2(p-c)$: the residual moves radially and $\arg(p(z(t))-c)$ is
-constant. A trajectory converging to a false equilibrium $z^*$ (a critical point of $p$ with
-$p(z^*)\ne c$) therefore lies in $\{z:\im(e^{-i\theta^*}(p(z)-c))=0\}$, $\theta^*=\arg(p(z^*)-c)$,
-which is the zero set of a nonconstant harmonic function, a real-analytic curve. There are finitely many
-critical points.
+$\frac{d}{dt}(p-c)=p'\dot z=-|p'|^2(p-c)$. The value $p(z(t))-c$ moves straight towards $0$, and its angle
+$\arg(p(z(t))-c)$ never changes. A trajectory that ends at a bad critical point $z^*$ (a zero of $p'$ with
+$p(z^*)\ne c$) must therefore stay on the curve $\{z:\im(e^{-i\theta^*}(p(z)-c))=0\}$, where
+$\theta^*=\arg(p(z^*)-c)$. This curve has zero area, and there are finitely many zeros of $p'$.
 \end{proof}
 
-This is the classical observation behind Newton and ``gradient Newton'' flows for complex
-polynomials~\cite{jjt}. In higher dimension the residual obeys $\dot f=-JJ^Hf$, which is no longer
-radial, and the argument breaks.
+This is the classical idea behind Newton-type flows for complex polynomials~\cite{jjt}. With more than
+one variable, $f$ moves by $\dot f=-JJ^Hf$, which is not a straight line towards $0$, and the argument no
+longer works. We expect the conclusion to hold anyway:
 
-\begin{conjecture}[No bad basins]\label{conj:main}
-Let $F\colon\C^n\to\C^n$ be a proper polynomial map. For every $c\in\C^n$, the set of starting points
-whose gradient flow for $L_c$ converges to a false equilibrium has Lebesgue measure zero.
+\begin{conjecture}\label{conj:main}
+Let $F\colon\C^n\to\C^n$ be a polynomial map with $\|F(z)\|\to\infty$ as $\|z\|\to\infty$. For every
+target $c$, the starting points from which gradient flow for $L_c$ ends at a bad critical point form a set
+of measure zero.
 \end{conjecture}
 
-The conjecture fails for real analytic functions in general: for $h(x,y)=x^3+y^2$ the origin is not
-a local minimum, yet every start with $x>0$ flows into it. The holomorphic structure should forbid this,
-because the leading term of $L_c$ along the kernel is the real part of a holomorphic function, which
-has as many descending as ascending sectors.
+This is false for real analytic functions in general. For $h(x,y)=x^3+y^2$, the origin is not a local
+minimum, yet every start with $x>0$ flows into it. For complex systems this should be impossible, because
+along the singular directions the leading part of $L_c$ is the real part of a holomorphic function, which
+goes up in exactly as many directions as it goes down.
 
-\begin{remark}[Properness matters]\label{rem:nonproper}
-For the non-proper map $F(z)=(z_1,z_1z_2)$ and $c=(0,1)$ there is no root, $\inf L_c=0$ is approached
-only at infinity, and every trajectory escapes: none of 4\,000 starts reached a root, and after $2\times10^5$ iterations the
-median residual was $0.083$ and still falling while the median $\|z\|$ had grown to $12$. For $c=(10^{-3},1)$, close to
-that value, no start had reached the root after $2\times10^5$ iterations either. For the generic value
-$c=(0.7-0.4i,\,1+0.5i)$, 3\,922 of 4\,000 starts reached the root within $2\times10^5$ iterations; the rest were
-creeping along the asymptotic valley $z_1z_2\approx c_2$, $z_1\to0$, on which $L_c\to\tfrac12|c_1|^2$ and the
-motion of $z_1$ is of order $|z_1|^4$. In a separate run, 32 of 93 such starts reached the root within
-$3\times10^6$ iterations and none escaped. Non-properness therefore costs speed even for good $c$. The values $c$ with $c_1=0$ are the asymptotic critical values of $F$ in the sense of
-Kurdyka--Orro--Simon~\cite{kos}. For non-proper $F$ the natural extension of Theorem~\ref{thm:main}
-should exclude the generalised critical values $K(F)$, which form a proper algebraic set~\cite{kos}.
+\begin{remark}[When $F$ does not grow at infinity]\label{rem:nonproper}
+Take $F(z)=(z_1,z_1z_2)$, which stays bounded along $z=(1/t,\,t)$ as $t\to\infty$. For $c=(0,1)$ there is
+no solution: the loss gets close to $0$ only far away. Every trajectory runs off. None of 4\,000 starts
+reached a solution, and after $2\times10^5$ steps the median residual was $0.083$ and still falling while
+the median $\|z\|$ had grown to 12. For $c=(10^{-3},1)$, close to that target, no start had reached the
+solution after $2\times10^5$ steps either. For the ordinary target $c=(0.7-0.4i,\,1+0.5i)$, 3\,922 of 4\,000
+starts reached the solution within $2\times10^5$ steps. The others were moving very slowly along the
+valley $z_1z_2\approx c_2$, $z_1\to0$, where $L_c$ approaches $\tfrac12|c_1|^2$. In a separate run, 32 of 93
+such starts reached the solution within $3\times10^6$ steps and none ran off. Section~\ref{sec:nonsquare}
+explains this valley.
 \end{remark}
 
-\section{Numerical evidence}\label{sec:numerics}
+\section{More unknowns than equations}\label{sec:nonsquare}
 
-\textbf{Protocol.} For each degree pattern we drew 50 Kostlan-random systems (coefficient of $z^e$ in a
-degree-$d$ component has variance $\binom{d}{e,\,d-|e|}$), complex or real. We set $c=F(z^\star)$ for
-a random $z^\star$, so a root always exists, and ran gradient descent with Armijo backtracking from
-200 random starts per system (complex Gaussian, scale $1.5$; real Gaussian, scale $1.5$), for at most
-$5\times10^4$ iterations. A run is a \emph{root} if $\|f\|<10^{-9}$, a \emph{slow root} if it is still
-moving with $\|f\|<10^{-4}$, and a \emph{spurious minimum} if it stopped with $\|f\|\ge10^{-4}$ and a
-positive semidefinite Hessian. The code is in the repository (\texttt{gd.c}, \texttt{polysys.py},
-\texttt{experiments.py}).
+Models with many parameters, such as neural networks, have more unknowns than equations. Let
+$R\colon\C^m\to\C^N$ be holomorphic with $m\ge N$, let $y\in\C^N$ be the target, and put
+$L_y(\theta)=\tfrac12\|R(\theta)-y\|^2$, $f=R(\theta)-y$ and $s=m-N\ge0$. At a bad critical point,
+$f$ is perpendicular to every column of $J$, so $J$ does not have full rank $N$ and $\ker J$ has
+dimension at least $s+1$.
+
+The proof of Lemma~\ref{lem:hessian} never used $m=N$, so it holds here unchanged. It gives a simple
+test for local minima.
+
+\begin{corollary}[Complex second-order test]\label{cor:secondorder}
+If $\theta^*$ is a bad local minimum of $L_y$, then $J(\theta^*)$ has rank less than $N$ and
+\[
+  \bigl|f^HD^2R(\theta^*)[v,v]\bigr|\ \le\ \|J(\theta^*)v\|^2\qquad\text{for all }v\in\C^m .
+\]
+In particular $f^HD^2R(\theta^*)[v,v]=0$ for every $v\in\ker J(\theta^*)$.
+\end{corollary}
+
+\begin{proof}
+At a local minimum the Hessian has no negative eigenvalue, so $\|Jv\|^2+\re(e^{2i\phi}q(v))\ge0$ for
+every angle $\phi$.
+\end{proof}
+
+For a real map the same reasoning gives only the one-sided test $f^TD^2R[v,v]\ge-\|Jv\|^2$. The complex
+test is two-sided. On $\ker J$ it forces a whole quadratic form to be zero, which is a strong condition.
+
+\begin{proposition}[Where bad local minima can be]\label{prop:remmert}
+The set of parameters with the same output as $\theta$, namely $R^{-1}(R(\theta))$, always has
+dimension at least $m-N$ near $\theta$. Let $Z(R)$ be the set of $\theta$ where it is larger than $m-N$.
+For every target $y$, every bad local minimum of $L_y$ lies in $Z(R)$. In particular, if $Z(R)$ is empty,
+there are no bad local minima for any target.
+\end{proposition}
+
+\begin{proof}
+The set $R^{-1}(R(\theta))$ is cut out by $N$ equations, so each of its pieces has dimension at least
+$m-N$. If the dimension at $\theta^*$ is exactly $m-N$, Remmert's open mapping theorem (see
+Fischer~\cite{fischer}, \S3.10) shows that $R$ sends small balls around $\theta^*$ onto sets containing a
+ball around $R(\theta^*)$. We then finish as in Proposition~\ref{prop:nomin}.
+\end{proof}
+
+\subsection{Almost every polynomial map}
+
+\begin{theorem}\label{thm:nonsquare}
+Let $m\ge N$ and $d_1,\dots,d_N\ge2$. For almost every polynomial map $R\colon\C^m\to\C^N$ with
+$\deg R_i\le d_i$, there is a closed set $\mathcal N_R\subset\C^N$ of measure zero such that for every
+target $y\notin\mathcal N_R$:
+\begin{enumerate}[label=(\alph*)]
+  \item every bad critical point of $L_y$ is a strict saddle;
+  \item from almost every starting point, gradient flow either converges to a solution of $R(\theta)=y$ or
+        runs off to infinity;
+  \item if the starting loss is below $\tfrac12\operatorname{dist}(y,K_\infty(R))^2$, where $K_\infty(R)$ is
+        defined below, then for almost every such start the loss tends to $0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof of (a)]
+This is the count of Step 2 again. Let $k=N-\rk J(\theta)\ge1$ be how much the rank drops. Matrices whose
+rank has dropped by $k$ form a set of codimension $k(s+k)$, and $g=\bar f$ lies in a $k$-dimensional
+space. For almost every $R$, the pairs $(\theta,g)$ with rank drop $k$ therefore form a set of dimension
+\[
+  m-k(s+k)+k\;=\;N-(k-1)(s+k)\ \le\ N-2\qquad(k\ge2).
+\]
+For $k=1$, $\ker J$ has dimension $s+1$, $g=\lambda u$ with $u^TJ=0$, and $q(v)=\lambda\,u^TD^2R[v,v]$ on
+$\ker J$. Lemma~\ref{lem:hessian} fails only if this quadratic form on the $(s+1)$-dimensional space
+$\ker J$ is identically zero. That is $(s+1)(s+2)/2$ extra equations on the second derivatives, on top
+of the $s+1$ equations for the rank drop. Farnik, Jelonek and Ruas~\cite{fjr} show that for almost every
+polynomial map of degrees at least 2, such equations on first and second derivatives cut out sets of the
+expected size. So these points form a set of dimension $m-(s+1)-\tfrac{(s+1)(s+2)}2$, and the failing
+pairs have dimension at most $N-\tfrac{(s+1)(s+2)}{2}\le N-1$. As in Step 2, the targets they produce lie
+in a closed set $\mathcal N_R$ of measure zero. For $y\notin\mathcal N_R$, Lemma~\ref{lem:hessian} applies at
+every bad critical point. When $s=0$ this is exactly the fold/cusp count of Step 2.
+\end{proof}
+
+When $m>N$ the sets $\{L_y\le a\}$ are never bounded, so trajectories can run off to infinity. The
+following set controls this. Let $\nu(A)$ be the smallest singular value of $A^H$, so $\nu(J)=0$ exactly when
+$J$ does not have full rank $N$. The \emph{asymptotic critical values} of $R$ (Rabier;
+Kurdyka, Orro and Simon~\cite{kos}) are
+\[
+  K_\infty(R)=\bigl\{w\in\C^N:\ \text{there are }\theta_k\to\infty\text{ with }R(\theta_k)\to w\text{ and }
+  \|\theta_k\|\,\nu(J(\theta_k))\to0\bigr\}.
+\]
+In words: values that $R$ approaches far away while its Jacobian becomes nearly singular. For a polynomial
+map whose image is not contained in a smaller set, $K_\infty(R)$ lies inside the zero set of a nonzero
+polynomial~\cite{kos}. So $\operatorname{dist}(y,K_\infty(R))>0$ for almost every $y$.
+
+\begin{lemma}[Running off to infinity]\label{lem:escape}
+Let $R\colon\C^m\to\C^N$ be polynomial and let $y$ be any target. Let $\theta(t)$ be a gradient-flow
+trajectory of $L_y$ that goes to infinity, and let $\ell=\lim L_y(\theta(t))$. If $\ell>0$, then some
+$w\in K_\infty(R)$ satisfies $\|w-y\|^2=2\ell$.
+\end{lemma}
+
+\begin{proof}
+Write $L_0=L_y(\theta_0)$. Since $\frac{d}{dt}L=-\|\nabla L\|^2$, we have
+$\int_0^\infty\|\nabla L\|^2\,dt\le L_0$. By Cauchy--Schwarz, $\|\theta(t)-\theta_0\|\le\sqrt{tL_0}$. Because
+the integral is finite, there are times $t_k\to\infty$ with $t_k\|\nabla L(\theta(t_k))\|^2\to0$. Then
+$\|\theta(t_k)\|\,\|\nabla L(\theta(t_k))\|\le(\|\theta_0\|+\sqrt{t_kL_0})\,\|\nabla L(\theta(t_k))\|\to0$.
+Since $\nabla L=J^Hf$ and $\|f(\theta(t_k))\|\to\sqrt{2\ell}>0$, we get
+$\|\theta(t_k)\|\,\nu(J(\theta(t_k)))\le\|\theta(t_k)\|\,\|J^Hf\|/\|f\|\to0$. Passing to a subsequence,
+$R(\theta(t_k))=y+f(\theta(t_k))\to w$ with $\|w-y\|^2=2\ell$, so $w\in K_\infty(R)$.
+\end{proof}
+
+\begin{proof}[Proof of (b) and (c)]
+If a trajectory comes back near some point infinitely often, the Łojasiewicz inequality makes it converge
+to that point, which is then a critical point. Otherwise it goes to infinity. By (a) and~\cite{lee2019},
+only a measure-zero set of starts converges to a bad critical point, which gives (b). For (c), a
+trajectory that goes to infinity has $\ell\le L_y(\theta_0)<\tfrac12\operatorname{dist}(y,K_\infty)^2$, so
+Lemma~\ref{lem:escape} forces $\ell=0$.
+\end{proof}
+
+\begin{remark}
+Lemma~\ref{lem:escape} explains the valley in Remark~\ref{rem:nonproper}. For $F=(z_1,z_1z_2)$ one checks
+that $K_\infty(F)=\{c_1=0\}$, so $\tfrac12\operatorname{dist}(c,K_\infty)^2=\tfrac12|c_1|^2$. That is exactly
+the loss along the valley where the slow trajectories moved. A start with lower loss cannot run off.
+\end{remark}
+
+\section{Complex-valued neural networks}\label{sec:nets}
+
+Let $\Phi(\theta;x)$ be a network whose weights $\theta\in\C^m$ enter through linear layers and
+holomorphic activations: polynomials, $\exp$, $\sin$, and also $\tanh$ and the logistic function away
+from the points where they blow up. Given data $(x_i,y_i)_{i\le N}$, the map
+$R(\theta)=(\Phi(\theta;x_i))_{i\le N}$ is holomorphic in $\theta$, and the squared training loss is
+$L_y$. Everything in Section~\ref{sec:nonsquare} that does not assume ``almost every map'' therefore
+holds for every architecture and every dataset.
+
+\begin{corollary}\label{cor:nets}
+For any complex-valued network with holomorphic activations and any data, a parameter $\theta^*$ can be a
+bad local minimum of the squared loss only if all three of the following hold:
+(i) the Jacobian of the outputs has rank less than $N$;
+(ii) $|f^HD^2R[v,v]|\le\|Jv\|^2$ for all $v$, so the curvature form is zero on $\ker J$;
+(iii) $\theta^*\in Z(R)$: near $\theta^*$, the set of weights giving the same outputs is larger than usual.
+\end{corollary}
+
+Liu~\cite{liu} conjectures that complex networks with analytic activations have no bad local minima.
+Corollary~\ref{cor:nets} turns this into a question about the set $Z(R)$. For a one-hidden-layer network
+$\Phi=\sum_jv_j\sigma(w_j\cdot x)$, the usual reasons for weights to be in $Z(R)$ are: a \emph{dead unit}
+($v_j=0$, so $w_j$ can be changed freely), a unit that is constant on the data ($w_j=0$), and two
+identical units ($w_j=w_l$, so only $v_j+v_l$ matters). We rule out the first.
+
+\begin{proposition}[Dead units are never bad local minima]\label{prop:dead}
+Let $\Phi(\theta;x)=\sum_{j=1}^kv_j\sigma(w_j\cdot x)$, where $\sigma(t)=\sum_ma_mt^m$ is entire. Assume
+$a_m\ne0$ for some $m\ge N-1$, and that the inputs $x_i$ are nonzero and no two are multiples of each other.
+Then no critical point with $f\ne0$ and some $v_j=0$ is a local minimum.
+\end{proposition}
+
+\begin{proof}
+Put $\varphi(w)=\sum_i\bar f_i\,\sigma(w\cdot x_i)$, an entire function on $\C^d$.
+
+Suppose first that $\varphi$ is not identically zero. Its zeros contain no open set, so there are
+arbitrarily small $u$ with $\varphi(w_j+u)\ne0$. Changing $w_j$ to $w_j+u$ does not change the outputs,
+because $v_j=0$, so the loss stays the same. From there, changing $v_j$ to a small $t$ gives
+$L=L(\theta^*)+\re\bigl(t\,\varphi(w_j+u)\bigr)+O(|t|^2)$. Choosing $t$ in the direction of
+$-\overline{\varphi(w_j+u)}$ lowers the loss, at points as close to $\theta^*$ as we like. So $\theta^*$ is
+not a local minimum.
+
+Now suppose $\varphi\equiv0$. Then each degree-$m$ part vanishes: $\sum_i\bar f_i(x_i\cdot w)^m=0$ for all
+$w$ and every $m$ with $a_m\ne0$. Fix such an $m\ge N-1$. Applying the differential operator $p(\partial)$
+for a homogeneous polynomial $p$ of degree $m$ turns this into $\sum_i\bar f_i\,p(x_i)=0$. For each $i$,
+choose $p=\ell^{\,m-N+1}\prod_{j\ne i}\ell_j$, where each linear form $\ell_j$ is zero at $x_j$ but not at
+$x_i$ (possible because $x_i,x_j$ are not multiples of each other) and $\ell(x_i)\ne0$. Then
+$p(x_j)=0$ for $j\ne i$ and $p(x_i)\ne0$, so $f_i=0$. Hence $f=0$, which is a contradiction.
+\end{proof}
+
+This proposition uses only that $\sigma$ is analytic, so it also holds for real networks. It covers
+$\exp$, $\sin$ and polynomial activations of degree at least $N-1$, but not the quadratic activation
+unless $N\le3$. Complex numbers should matter in the two remaining cases, constant units and identical
+units, which are the classical causes of bad local minima and slow training in real networks. We leave
+them open:
+
+\begin{conjecture}[Liu's conjecture, reduced]\label{conj:liu}
+For a one-hidden-layer complex network with an entire activation that is not a polynomial, and for almost
+every dataset, no weights in $Z(R)$ with $f\ne0$ form a local minimum of the squared loss.
+\end{conjecture}
+
+Section~\ref{sec:numerics2} gives numerical evidence for this conjecture, and for Liu's conjecture
+for deeper networks and $\tanh$.
+
+\section{Experiments: square systems}\label{sec:numerics}
+
+\textbf{Method.} For each list of degrees we drew 50 random systems, complex or real. The coefficient of
+$z^e$ in an equation of degree $d$ is Gaussian with variance $\binom{d}{e,\,d-|e|}$ (the standard
+``Kostlan'' choice). We set $c=F(z^\star)$ for a random $z^\star$, so a solution always exists. We ran
+gradient descent with a backtracking step size from 200 random starts per system (Gaussian, scale $1.5$),
+for at most $5\times10^4$ steps. A run counts as \emph{solved} if it ends with $\|f\|<10^{-4}$. It counts
+as a \emph{bad local minimum} if it stopped with $\|f\|\ge10^{-4}$ and a Hessian with no negative
+eigenvalue. The code is in the repository (\texttt{gd.c}, \texttt{polysys.py}, \texttt{experiments.py}).
 
 \input{table_gd.tex}
 
 \begin{figure}[ht]
   \centering
   \includegraphics[width=\linewidth]{fig_spurious.pdf}
-  \caption{Share of gradient-descent runs ending at a spurious local minimum. 50 random systems
-  $\times$ 200 starts per bar.}
+  \caption{Share of gradient-descent runs that end at a bad local minimum. Each bar is 50 random systems
+  $\times$ 200 starts.}
   \label{fig:spurious}
 \end{figure}
 
 \begin{figure}[ht]
   \centering
   \includegraphics[width=\linewidth]{fig_basins.pdf}
-  \caption{Basins of attraction. Each colour is one root; black marks starts that end at a spurious
-  minimum. Left: a random real system of degrees $(2,2)$ on $[-3,3]^2$. Right: a random complex system
-  of degrees $(2,2)$, starts $(z_1,z_2^{0})$ with $z_1$ on a grid in $[-3,3]+i[-3,3]$ and $z_2^{0}$ fixed.}
+  \caption{Where each starting point ends. Each colour is one solution; black marks starts that end at a
+  bad local minimum. Left: a random real system with degrees $(2,2)$, starts on $[-3,3]^2$. Right: a random
+  complex system with degrees $(2,2)$, starts $(z_1,z_2^{0})$ with $z_1$ on a grid in $[-3,3]+i[-3,3]$ and
+  $z_2^{0}$ fixed.}
   \label{fig:basins}
 \end{figure}
 
-\textbf{Critical-point census.} Running Newton's method on $\nabla L_c=0$ from 150 starts for each of
-20 systems per pattern, we located the non-root critical points directly and computed their Hessians.
+\textbf{Finding the critical points directly.} For 20 systems per list of degrees, we ran Newton's method
+on $\nabla L_c=0$ from 150 starts. This finds saddles as well as minima. We then computed the Hessian at
+each bad critical point found.
 \input{table_census.tex}
-In the complex case every false equilibrium found was a strict saddle, and the eigenvalues of the Hessian
-on $\operatorname{span}_\R\{w,iw\}$ matched $\pm|q(w)|$ to relative error below $3\times10^{-12}$, as Lemma~\ref{lem:hessian} predicts. The least negative relative
-eigenvalue observed was $-2.8\times10^{-5}$: nearly degenerate saddles occur, as they must near $\mathcal N_F$.
+In the complex case every bad critical point was a strict saddle. The Hessian on the plane spanned by $w$
+and $iw$ had eigenvalues $\pm|q(w)|$ up to a relative error below $3\times10^{-12}$, as
+Lemma~\ref{lem:hessian} predicts. The smallest negative eigenvalue, relative to the largest, was
+$-2.8\times10^{-5}$: some saddles are nearly flat, as expected for targets close to $\mathcal N_F$.
 
 \begin{figure}[ht]
   \centering
   \includegraphics[width=\linewidth]{fig_lambda.pdf}
-  \caption{Smallest Hessian eigenvalue (relative to the largest in absolute value) at the non-root
-  critical points found by the census. Complex: all negative (strict saddles). Real: 28 of 232 positive (spurious local minima).}
+  \caption{Smallest Hessian eigenvalue, divided by the largest in absolute value, at the bad critical points
+  found by Newton's method. Complex: all negative (strict saddles). Real: 28 of 232 positive (bad local
+  minima).}
   \label{fig:lambda}
 \end{figure}
 
-\section{Outlook}
+\input{numerics2.tex}
+
+\clearpage
+\section{Open questions}
 \begin{enumerate}[label=(\arabic*)]
-  \item Prove Conjecture~\ref{conj:main}, starting with $n=2$ and quasi-homogeneous $F$.
-  \item Extend Theorem~\ref{thm:main} to non-proper $F$ with $c\notin K(F)$.
-  \item Non-square maps $F\colon\C^m\to\C^n$, $m\ge n$. Lemma~\ref{lem:hessian} and
-        Proposition~\ref{prop:nomin} go through when fibres have pure dimension $m-n$ (Remmert's open
-        mapping theorem). The residual map of a complex-valued network is such a map, which suggests a
-        route to Liu's conjecture~\cite{liu}.
-  \item Quantitative versions: escape times from near-degenerate saddles as $c$ approaches $\mathcal N_F$.
+  \item Prove Conjecture~\ref{conj:main}, starting with two variables.
+  \item Remove the starting-loss condition in Theorem~\ref{thm:nonsquare}(c): can a trajectory run off to
+        infinity with loss staying positive, for almost every target?
+  \item Prove Conjecture~\ref{conj:liu}: show that constant and identical units of a complex network are
+        never local minima. Corollary~\ref{cor:secondorder} is the natural tool.
+  \item Prove versions of Theorem~\ref{thm:nonsquare}(c) for fixed-step and stochastic gradient descent.
+  \item Bound how long gradient descent takes to leave nearly flat saddles as $c$ approaches
+        $\mathcal N_F$.
 \end{enumerate}
 
 \begin{thebibliography}{99}
@@ -346,6 +535,7 @@ eigenvalue observed was $-2.8\times10^{-5}$: nearly degenerate saddles occur, as
   \emph{ICML}, 2014.
 \bibitem{fjr} M.~Farnik, Z.~Jelonek, M.~A.~S.~Ruas. Whitney theorem for complex polynomial mappings.
   \emph{Math. Z.}, 2020. arXiv:1703.09683.
+\bibitem{fischer} G.~Fischer. \emph{Complex Analytic Geometry}. Lecture Notes in Math.\ 538, Springer, 1976.
 \bibitem{jjt} H.~Th.~Jongen, P.~Jonker, F.~Twilt. Gradient Newton flows for complex polynomials.
   In \emph{Lecture Notes in Math.}, Springer.
 \bibitem{kos} K.~Kurdyka, P.~Orro, S.~Simon. Semialgebraic Sard theorem for generalized critical values.

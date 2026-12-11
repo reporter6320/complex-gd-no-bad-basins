@@ -1,0 +1,296 @@
+{
+ "E_nonsquare": [
+  {
+   "m": 3,
+   "N": 2,
+   "degree": 2,
+   "C": {
+    "totals": {
+     "root": 8000,
+     "local_min": 0,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   },
+   "R": {
+    "totals": {
+     "root": 7858,
+     "local_min": 142,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   }
+  },
+  {
+   "m": 4,
+   "N": 2,
+   "degree": 2,
+   "C": {
+    "totals": {
+     "root": 8000,
+     "local_min": 0,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   },
+   "R": {
+    "totals": {
+     "root": 8000,
+     "local_min": 0,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   }
+  },
+  {
+   "m": 4,
+   "N": 3,
+   "degree": 2,
+   "C": {
+    "totals": {
+     "root": 8000,
+     "local_min": 0,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   },
+   "R": {
+    "totals": {
+     "root": 7646,
+     "local_min": 354,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   }
+  },
+  {
+   "m": 5,
+   "N": 3,
+   "degree": 2,
+   "C": {
+    "totals": {
+     "root": 8000,
+     "local_min": 0,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   },
+   "R": {
+    "totals": {
+     "root": 8000,
+     "local_min": 0,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   }
+  },
+  {
+   "m": 3,
+   "N": 2,
+   "degree": 3,
+   "C": {
+    "totals": {
+     "root": 8000,
+     "local_min": 0,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   },
+   "R": {
+    "totals": {
+     "root": 7417,
+     "local_min": 583,
+     "other": 0,
+     "diverged": 0
+    },
+    "starts": 8000
+   }
+  }
+ ],
+ "E_census": [
+  {
+   "m": 3,
+   "N": 2,
+   "degree": 2,
+   "false_equilibria": 331,
+   "strict": 331,
+   "rel_lambda_min_max": -0.015994577235667638,
+   "lemma_rel_err_max": 5.9484634210847545e-15
+  },
+  {
+   "m": 4,
+   "N": 3,
+   "degree": 2,
+   "false_equilibria": 753,
+   "strict": 753,
+   "rel_lambda_min_max": -0.007721239389816727,
+   "lemma_rel_err_max": 5.6397674618298677e-14
+  }
+ ],
+ "G_nets_partial": [
+  {
+   "act": "quad",
+   "teacher": [
+    3
+   ],
+   "student": [
+    3
+   ],
+   "C": {
+    "counts": {
+     "global_": 1000,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 0
+    },
+    "runs": 1000,
+    "params": 12,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     9.960631552004002e-11,
+     9.996289230376152e-11,
+     9.999725141723516e-11
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 663,
+     "plateau_min": 128,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 209
+    },
+    "runs": 1000,
+    "params": 12,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     1.711343863146403e-08,
+     0.0004969931423678514,
+     0.16398732040081193
+    ]
+   }
+  },
+  {
+   "act": "quad",
+   "teacher": [
+    3
+   ],
+   "student": [
+    4
+   ],
+   "C": {
+    "counts": {
+     "global_": 1000,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 0
+    },
+    "runs": 1000,
+    "params": 16,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     9.917235727497388e-11,
+     9.991606146564077e-11,
+     9.999389007279955e-11
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 887,
+     "plateau_min": 41,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 72
+    },
+    "runs": 1000,
+    "params": 16,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     9.981785778767226e-11,
+     2.4505576080281133e-06,
+     0.0014819700406851271
+    ]
+   }
+  },
+  {
+   "act": "quad",
+   "teacher": [
+    3
+   ],
+   "student": [
+    6
+   ],
+   "C": {
+    "counts": {
+     "global_": 1000,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 0
+    },
+    "runs": 1000,
+    "params": 24,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     9.609125555794689e-11,
+     9.956395931886672e-11,
+     9.99259197618307e-11
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 990,
+     "plateau_min": 6,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 4
+    },
+    "runs": 1000,
+    "params": 24,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     9.905470429496352e-11,
+     9.994667134996895e-11,
+     6.28398638360883e-07
+    ]
+   }
+  },
+  {
+   "act": "cubic",
+   "teacher": [
+    3
+   ],
+   "student": [
+    3
+   ],
+   "C": {
+    "counts": {
+     "global_": 267,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 733
+    },
+    "runs": 1000,
+    "params": 12,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     5.146002008841726e-06,
+     0.00011609543089210442,
+     0.0008079962246785085
+    ]
+   }
+  }
+ ]
+}

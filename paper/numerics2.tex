@@ -1,0 +1,43 @@
+\section{Experiments: more unknowns than equations, and networks}\label{sec:numerics2}
+
+\textbf{Random polynomial maps.} We repeated the square experiment for maps $\C^m\to\C^N$ and
+$\R^m\to\R^N$ with $m>N$: 40 random systems per row, 200 starts each, target $y=R(\theta^\star)$ for a
+random $\theta^\star$.
+\input{table_nonsquare.tex}
+No complex run ended at a bad local minimum. Real runs did when there was one more unknown than equations,
+but not in our runs with two more. Newton's method on $\nabla L_y=0$ (15 systems, 120 starts each) ended at a bad critical point 331 times for $\C^3\to\C^2$ and 753 times for $\C^4\to\C^3$ (the same point
+can be found more than once). Every one was a strict saddle, and Lemma~\ref{lem:hessian} matched the
+computed Hessians to a relative error below $10^{-13}$.
+
+\textbf{Networks.} We trained ``student'' networks on $N=12$ inputs in dimension $3$, labelled by a random
+``teacher'' network of width 3 with the same depth and activation, so zero loss is reachable. Training used
+full-batch gradient descent with a backtracking step size. Complex networks used complex inputs, weights
+and labels; real networks used real ones.
+\input{table_nets.tex}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig_nets.pdf}
+  \caption{Share of training runs that ended at a bad local minimum (confirmed by a numerical Hessian).
+  Labels give the activation and the hidden width ($k$) or widths. Many runs, real and complex, were still
+  going down when we stopped them; see Table~\ref{tab:nets}.}
+  \label{fig:nets}
+\end{figure}
+
+What the table shows:
+\begin{itemize}
+  \item \emph{Quadratic activation, one hidden layer} (Liu's setting). All 3\,000 complex runs reached
+        zero loss. Real runs ended at a bad local minimum in 12.8\%, 4.1\% and 0.6\% of cases for hidden widths 3, 4 and 6.
+  \item \emph{No complex run, in any setting, ended at a bad local minimum.} Real runs did for the quadratic
+        and cubic activations, and for two-layer quadratic networks.
+  \item \emph{Being complex does not make training fast.} With cubic and $\tanh$ activations, and with two
+        hidden layers, most runs of both kinds were still going down after $2\times10^4$ steps. For cubic
+        networks the two kinds were similar (median final loss about $10^{-6}$ to $10^{-5}$ of the starting loss).
+        For two-layer quadratic networks, fewer complex runs than real runs had finished.
+  \item \emph{With $\tanh$, complex networks trained worse.} For two-layer $\tanh$ networks of width 3 the
+        median final loss was $1.4\%$ of the starting loss for complex networks, against $2\times10^{-6}$ for
+        real ones. A likely reason is that complex $\tanh$ has poles: near them the gradient is huge and the
+        backtracking step becomes tiny.
+  \item The theory says complex runs should not get \emph{stuck} at a bad local minimum. It says nothing about
+        speed, and these runs show that speed is a separate problem.
+\end{itemize}

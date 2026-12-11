@@ -1,0 +1,18 @@
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{complex} & \multicolumn{3}{c}{real}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+map (40 systems $\times$ 200 starts) & solved & bad min & other & solved & bad min & other\\
+\midrule
+$\C^{3}\to\C^{2}$, degree 2 & 8000 & 0 & 0 & 7858 & 142 & 0 \\
+$\C^{4}\to\C^{2}$, degree 2 & 8000 & 0 & 0 & 8000 & 0 & 0 \\
+$\C^{4}\to\C^{3}$, degree 2 & 8000 & 0 & 0 & 7646 & 354 & 0 \\
+$\C^{5}\to\C^{3}$, degree 2 & 8000 & 0 & 0 & 8000 & 0 & 0 \\
+$\C^{3}\to\C^{2}$, degree 3 & 8000 & 0 & 0 & 7417 & 583 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Gradient descent on random polynomial maps with more unknowns than equations ($8\,000$ runs per cell).}
+\label{tab:nonsquare}
+\end{table}

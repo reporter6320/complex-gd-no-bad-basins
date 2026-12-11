@@ -1,0 +1,223 @@
+{
+ "G_nets": [
+  {
+   "act": "cubic",
+   "teacher": [
+    3
+   ],
+   "student": [
+    4
+   ],
+   "C": {
+    "counts": {
+     "global_": 61,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 239
+    },
+    "runs": 300,
+    "params": 16,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     4.735463602980747e-06,
+     3.3784597566007555e-05,
+     0.00016613924783178782
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 118,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 182
+    },
+    "runs": 300,
+    "params": 16,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     1.6957074638828927e-06,
+     2.611376929562712e-05,
+     0.0011872422455450461
+    ]
+   }
+  },
+  {
+   "act": "tanh",
+   "teacher": [
+    3
+   ],
+   "student": [
+    3
+   ],
+   "C": {
+    "counts": {
+     "global_": 31,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 269
+    },
+    "runs": 300,
+    "params": 12,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     0.0011352214528695635,
+     0.02140016089601106,
+     0.12237771230387283
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 54,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 246
+    },
+    "runs": 300,
+    "params": 12,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     6.925905007587063e-06,
+     0.000223822624954667,
+     0.0020473087609183364
+    ]
+   }
+  },
+  {
+   "act": "tanh",
+   "teacher": [
+    3
+   ],
+   "student": [
+    6
+   ],
+   "C": {
+    "counts": {
+     "global_": 250,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 50
+    },
+    "runs": 300,
+    "params": 24,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     9.989874577230446e-11,
+     0.0005043455232095638,
+     0.08740792429444377
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 221,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 79
+    },
+    "runs": 300,
+    "params": 24,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     1.0860360779747733e-07,
+     6.425212243808699e-06,
+     5.0628057405190414e-05
+    ]
+   }
+  },
+  {
+   "act": "quad",
+   "teacher": [
+    3,
+    3
+   ],
+   "student": [
+    4,
+    4
+   ],
+   "C": {
+    "counts": {
+     "global_": 37,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 263
+    },
+    "runs": 300,
+    "params": 32,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     1.1122214525008376e-05,
+     6.890194450990415e-05,
+     0.0003305531892460132
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 49,
+     "plateau_min": 1,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 250
+    },
+    "runs": 300,
+    "params": 32,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     1.0363851786540982e-05,
+     0.00018021545892882922,
+     0.007693865480747826
+    ]
+   }
+  },
+  {
+   "act": "tanh",
+   "teacher": [
+    3,
+    3
+   ],
+   "student": [
+    4,
+    4
+   ],
+   "C": {
+    "counts": {
+     "global_": 56,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 244
+    },
+    "runs": 300,
+    "params": 32,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     0.004970078816384547,
+     0.22374222343332592,
+     0.5810033114257049
+    ]
+   },
+   "R": {
+    "counts": {
+     "global_": 197,
+     "plateau_min": 0,
+     "plateau_saddle": 0,
+     "diverged": 0,
+     "undecided": 103
+    },
+    "runs": 300,
+    "params": 32,
+    "samples": 12,
+    "rel_loss_quantiles": [
+     5.144224648273048e-08,
+     1.7719279717853285e-05,
+     0.00018258977705793225
+    ]
+   }
+  }
+ ]
+}

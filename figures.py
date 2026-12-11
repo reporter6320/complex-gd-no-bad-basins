@@ -42,7 +42,7 @@ for xi, v in zip(x, pc):
     ax.text(xi + w / 2, v + 0.4, "0", ha="center", va="bottom", fontsize=7, color=INK)
 ax.set_xticks(x, labels, fontsize=7)
 ax.set_xlabel("degrees $(d_1,\\dots,d_n)$")
-ax.set_ylabel("starts at spurious min (%)")
+ax.set_ylabel("runs ending at a bad min (%)")
 ax.grid(axis="y", color="#e5e5e5", lw=0.6); ax.set_axisbelow(True)
 ax.legend(frameon=False, loc="upper left")
 save(fig, "fig_spurious")
@@ -97,7 +97,7 @@ for ax, lab, stuck, nroots, title, xl, yl in [
     ax.set_title(title, fontsize=9, color=INK)
     ax.set_xlabel(xl); ax.set_ylabel(yl)
     pct = 100 * stuck.mean()
-    ax.text(0.02, 0.02, f"stuck: {pct:.1f}%", transform=ax.transAxes, fontsize=8,
+    ax.text(0.02, 0.02, f"bad min: {pct:.1f}%", transform=ax.transAxes, fontsize=8,
             color=INK, bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5))
 save(fig, "fig_basins")
 R["fig_basins"] = dict(real_stuck_pct=float(100 * stuck_r.mean()), real_roots=len(roots_r),
@@ -113,7 +113,7 @@ for ax, vals, col, name in [(axs[0], rvals, SERIES[1], "real"), (axs[1], cvals, 
     ax.hist(vals, bins=bins, color=col, edgecolor="white", linewidth=0.8)
     ax.axvline(0, color=INK2, lw=0.8, ls="--")
     npos = int((vals > 0).sum())
-    ax.set_title(f"{name}: {len(vals)} false equilibria, {npos} local minima",
+    ax.set_title(f"{name}: {len(vals)} bad critical points, {npos} local minima",
                  fontsize=8, color=INK)
     ax.set_xlabel("$\\lambda_{\\min}/\\max|\\lambda|$")
 axs[0].set_ylabel("count")
