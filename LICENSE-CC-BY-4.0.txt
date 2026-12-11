@@ -1,0 +1,10 @@
+The paper (paper/main.tex, paper/main.pdf), README text and figures in this repository
+are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+Copyright (c) 2026 Saumya Roy
+
+You are free to share and adapt this material for any purpose, including commercially,
+provided you give appropriate credit, provide a link to the license, and indicate if
+changes were made.
+
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
