@@ -7,26 +7,26 @@ Working draft by Saumya Roy. **Read the paper:** [`paper/main.pdf`](paper/main.p
 To solve equations F(z) = c, run gradient descent on the loss L(z) = ½‖F(z) − c‖². With real numbers
 this often fails: gradient descent can stop at a local minimum that is not a solution (a *bad local
 minimum*). With complex numbers it almost never does. At a point where the gradient is zero but F(z) ≠ c,
-the curvature in the directions where the Jacobian is singular is the real part of a complex quadratic
-form. Multiplying the direction by e^{iφ} flips its sign, so there is always a downhill direction.
+the Jacobian is singular. Multiplying a direction in its kernel by a complex phase turns uphill curvature
+into downhill curvature, so there is always a way down.
 
 ## Results
 
-- **Key lemma.** At a critical point that is not a solution, the curvature along the kernel of the
-  Jacobian is Re q(v) for a complex quadratic form q. If q is not zero there, the point is a saddle with a
-  downhill direction (a *strict saddle*).
-- **Main theorem.** Take almost every polynomial system with all degrees at least 2 and almost every target
-  c. Then every critical point is a solution or a strict saddle, and gradient descent reaches a solution
-  from almost every starting point.
-- **More unknowns than equations.** The same holds for maps ℂᵐ → ℂᴺ with m ≥ N, with one extra condition:
-  a trajectory can run off to infinity with positive loss only by approaching an *asymptotic critical value*
-  of the map. We prove this in an *escape lemma*.
+- **Main theorem.** For almost every polynomial system (any degrees, as many equations as unknowns) and
+  for *every* target c, every critical point is a solution or a strict saddle. Gradient flow reaches a
+  solution from almost every starting point, and so does gradient descent with a small enough fixed step
+  on any bounded region of starting points.
+- **More unknowns than equations.** The same holds for maps ℂᵐ → ℂᴺ with m ≥ N and every target, except
+  that a trajectory may also run off to infinity. An *escape lemma* shows this can happen at positive loss
+  only if the trajectory approaches an *asymptotic critical value* of the map.
 - **Complex neural networks.** For any network with holomorphic activations, a bad local minimum can only
-  sit where many different weights give the same outputs. We prove that dead units (output weight 0) are
-  never bad local minima. This reduces Liu's conjecture to the remaining cases: constant units and
-  identical units.
-- **Open conjecture.** For every polynomial map that grows at infinity and *every* target c, almost every
-  start reaches a solution. We prove this in one variable.
+  sit where the set of weights giving the same outputs is larger than usual. We prove that dead units
+  (output weight 0) are never bad local minima. The rest of Liu's conjecture is open.
+- **Open conjecture.** For every polynomial map that grows at infinity (not just almost every one) and every
+  target, almost every start reaches a solution. We prove this in one variable.
+- **What is not new.** The curvature lemmas are elementary and close to a classical identity
+  (Andreotti–Frankel). Section 8 of the paper discusses related work, including the Mixed Newton Method
+  papers by Bakhurin, Hildebrand et al.
 
 ## Experiments
 
@@ -45,10 +45,10 @@ stuck. It says nothing about speed.
 
 ## Status
 
-This is a working draft that has not been peer reviewed. The tools used (the open mapping theorem,
-saddle avoidance, the Łojasiewicz inequality, properties of almost every polynomial map) are standard. I
-have not found the lemma or the theorems stated elsewhere. If you know of prior work, please open an
-issue.
+This is a working draft that has not been peer reviewed. An independent check of every proof and citation
+was done, and its corrections are included. The tools used (the open mapping theorem, saddle avoidance, the
+Łojasiewicz inequality, transversality of almost every polynomial map) are standard. I have not found the
+main theorems stated elsewhere. If you know of prior work, please open an issue.
 
 ## Reproduce
 

@@ -1,0 +1,49 @@
+\section{Related work}\label{sec:related}
+
+\textbf{The key lemma is close to classical facts.} Since $L_c=\tfrac12\|F-c\|^2$ with $F$ holomorphic,
+its real Hessian satisfies
+\[
+  \nabla^2L_c[v,v]+\nabla^2L_c[iv,iv]=2\|Jv\|^2 ,
+\]
+because the $\re q$ parts cancel. This is the identity behind the classical fact that a strictly
+plurisubharmonic function has Morse index at most $n$ at a nondegenerate critical point, used by
+Andreotti and Frankel~\cite{af}. Lemma~\ref{lem:hessian} is this identity restricted to $\ker J$, where the
+right side vanishes. We therefore do not claim the lemma as new, and Lemma~\ref{lem:cross} is an equally
+elementary second-order argument. What we add is the observation that the kernel is never zero at a bad
+critical point, the use of condition (U2) to show that the cross term never vanishes there, which gives
+strict saddles for \emph{every} target, and the dynamics of Step~3.
+
+\textbf{Sums of squares of holomorphic functions.} Bakhurin, Hildebrand, Alkousa, Titov and
+Yudin~\cite{mnm} study $f=\sum_j|g_j|^2$ with $g_j$ holomorphic, which is our loss. Under the assumption
+that the derivatives $g_j'$ span $\C^n$ at the critical point (so $J$ has full column rank), they compute
+the signature of the Hessian, show that $f$ has no local maxima and that a saddle has at least as many
+positive as negative eigenvalues. They also give examples with one variable and three functions that have
+bad local minima. Their assumption excludes our setting: for a square system or one with more unknowns than
+equations, $J$ is singular at every bad critical point, which is exactly the case we treat. Their examples
+show that with more equations than unknowns bad local minima do occur, so some condition like ours is
+needed.
+
+\textbf{Phase retrieval and benign landscapes.} Many works prove that particular least-squares problems
+over $\C$ have no bad local minima and only strict saddles, for example phase retrieval with enough random
+measurements (Sun, Qu and Wright~\cite{sqw}). Fougereux, Josz and Li~\cite{fjl} also prove that gradient
+trajectories stay bounded in phase retrieval, which then gives convergence from almost every start. Our
+Step~1 and Lemma~\ref{lem:escape} play the same role for general polynomial maps. These works rely on
+randomness or structure of a specific problem. Ours relies on holomorphy and genericity.
+
+\textbf{Complex-valued networks.} Andoni, Panigrahy, Valiant and Zhang~\cite{apvz} use complex weights to
+avoid bad local minima when learning polynomials. Liu~\cite{liu} proves that shallow complex networks with
+quadratic activation have no bad local minima, shows that real ones do, and conjectures the same for other
+analytic activations and deeper networks. Section~\ref{sec:nets} reduces that conjecture to a question
+about $Z(R)$.
+
+\textbf{Newton flows.} In one variable, Proposition~\ref{prop:n1} is the classical observation behind
+Newton flows for complex polynomials and meromorphic functions, studied in detail by Jongen, Jonker and
+Twilt~\cite{jjt}.
+
+\textbf{Homotopy continuation.} Numerical algebraic geometry solves $F(z)=c$ over $\C$ by following
+paths from an easy system, and finds all isolated solutions. Our question is different: whether plain
+gradient descent on $\|F-c\|^2$, with no homotopy, finds one solution.
+
+We found no earlier statement of Theorem~\ref{thm:main}, Theorem~\ref{thm:nonsquare},
+Lemma~\ref{lem:escape} or Proposition~\ref{prop:dead}. An expert should still check this before anyone
+claims priority.

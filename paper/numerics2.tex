@@ -32,9 +32,12 @@ What the table shows:
         and cubic activations, and for two-layer quadratic networks.
   \item \emph{Being complex does not make training fast.} With cubic and $\tanh$ activations, and with two
         hidden layers, most runs of both kinds were still going down after $2\times10^4$ steps. For cubic
-        networks the two kinds were similar (median final loss about $10^{-6}$ to $10^{-5}$ of the starting loss).
+        networks the two kinds were similar (median final loss between $6\times10^{-7}$ and $4\times10^{-5}$
+        of the starting loss).
         For two-layer quadratic networks, fewer complex runs than real runs had finished.
-  \item \emph{With $\tanh$, complex networks trained worse.} For two-layer $\tanh$ networks of width 3 the
+  \item \emph{With $\tanh$, complex networks usually trained worse.} The exception was one hidden layer of
+        width 6, where complex networks did slightly better (250 against 221 runs at zero loss). For two-layer
+        $\tanh$ networks of width 3 the
         median final loss was $1.4\%$ of the starting loss for complex networks, against $2\times10^{-6}$ for
         real ones. A likely reason is that complex $\tanh$ has poles: near them the gradient is huge and the
         backtracking step becomes tiny.
